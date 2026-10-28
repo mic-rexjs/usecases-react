@@ -2062,7 +2062,7 @@ describe('useUseCase', (): void => {
       expect(onBooleanMount).toHaveBeenCalledWith(true);
     });
 
-    test('`onBind` event should be called when component mount', (): void => {
+    test('Lifecycle `onBind` event should be called when component mount', (): void => {
       const onBind = jest.fn((entity: number): void => {
         void entity;
       });
@@ -2091,7 +2091,7 @@ describe('useUseCase', (): void => {
       expect(onBind).toHaveBeenCalledWith(5);
     });
 
-    test('`onChange` event should be called when entity change', (): void => {
+    test('Lifecycle `onChange` event should be called when entity change', (): void => {
       const onChange = jest.fn((newEntity: number, oldEntity: number): void => {
         void newEntity;
         void oldEntity;
@@ -2126,7 +2126,199 @@ describe('useUseCase', (): void => {
       expect(onChange).toHaveBeenCalledWith(100, 5);
     });
 
-    test('`onUpdate` event should be called when entity change', (): void => {
+    test('Lifecycle `onChange` event should support returning a boolean to control whether the component updates', (): void => {
+      let i = 0;
+
+      const onChange = jest.fn((newEntity: number, oldEntity: number): boolean => {
+        void newEntity;
+        void oldEntity;
+        return i++ === 0;
+      });
+
+      const onRenderHook = jest.fn();
+
+      const testUseCase = (): EntityReducers<number, Record<never, never>> => {
+        const entityReducers = entityUseCase();
+
+        lifecycleUseCase({
+          onChange,
+        });
+
+        return {
+          ...entityReducers,
+        };
+      };
+
+      const { result } = renderHook((): CoreCollection<number, EntityReducers<number, Record<never, never>>> => {
+        const core = useUseCase(5, testUseCase);
+        const [value] = core;
+
+        onRenderHook(value);
+        return core;
+      });
+
+      const { current } = result;
+      const [, { setEntity }] = current;
+
+      expect(onRenderHook).toHaveBeenCalledTimes(1);
+      expect(onRenderHook).toHaveBeenLastCalledWith(5);
+
+      act((): void => {
+        setEntity(100);
+      });
+
+      expect(onRenderHook).toHaveBeenCalledTimes(1);
+
+      act((): void => {
+        setEntity(200);
+      });
+
+      expect(onRenderHook).toHaveBeenCalledTimes(2);
+      expect(onRenderHook).toHaveBeenLastCalledWith(200);
+    });
+
+    test('Lifecycle `onChange` event should support returning a Promise<boolean> to control whether the component updates', async (): Promise<void> => {
+      let i = 0;
+      let promise: Promise<boolean> | null = null;
+
+      const onChange = jest.fn((newEntity: number, oldEntity: number): Promise<boolean> => {
+        void newEntity;
+        void oldEntity;
+
+        promise = new Promise((res): void => {
+          setTimeout((): void => {
+            res(i++ === 0);
+          }, 500);
+        });
+
+        return promise;
+      });
+
+      const onRenderHook = jest.fn();
+
+      const testUseCase = (): EntityReducers<number, Record<never, never>> => {
+        const entityReducers = entityUseCase();
+
+        lifecycleUseCase({
+          onChange,
+        });
+
+        return {
+          ...entityReducers,
+        };
+      };
+
+      const { result } = renderHook((): CoreCollection<number, EntityReducers<number, Record<never, never>>> => {
+        const core = useUseCase(5, testUseCase);
+        const [value] = core;
+
+        onRenderHook(value);
+        return core;
+      });
+
+      const { current } = result;
+      const [, { setEntity }] = current;
+
+      expect(onRenderHook).toHaveBeenCalledTimes(1);
+      expect(onRenderHook).toHaveBeenLastCalledWith(5);
+
+      act((): void => {
+        setEntity(100);
+      });
+
+      expect(onRenderHook).toHaveBeenCalledTimes(1);
+
+      await act(async (): Promise<void> => {
+        await Promise.resolve(promise);
+      });
+
+      expect(onRenderHook).toHaveBeenCalledTimes(1);
+
+      act((): void => {
+        setEntity(200);
+      });
+
+      expect(onRenderHook).toHaveBeenCalledTimes(1);
+
+      await act(async (): Promise<void> => {
+        await Promise.resolve(promise);
+      });
+
+      expect(onRenderHook).toHaveBeenCalledTimes(2);
+      expect(onRenderHook).toHaveBeenLastCalledWith(200);
+    });
+
+    test('Lifecycle `onChange` event should support returning a number to control whether the component updates', async (): Promise<void> => {
+      const onChange = jest.fn((newEntity: number, oldEntity: number): number => {
+        void newEntity;
+        void oldEntity;
+        return 500;
+      });
+
+      const onRenderHook = jest.fn();
+
+      const testUseCase = (): EntityReducers<number, Record<never, never>> => {
+        const entityReducers = entityUseCase();
+
+        lifecycleUseCase({
+          onChange,
+        });
+
+        return {
+          ...entityReducers,
+        };
+      };
+
+      const { result } = renderHook((): CoreCollection<number, EntityReducers<number, Record<never, never>>> => {
+        const core = useUseCase(5, testUseCase);
+        const [value] = core;
+
+        onRenderHook(value);
+        return core;
+      });
+
+      const { current } = result;
+      const [, { setEntity }] = current;
+
+      expect(onRenderHook).toHaveBeenCalledTimes(1);
+      expect(onRenderHook).toHaveBeenLastCalledWith(5);
+
+      act((): void => {
+        setEntity(100);
+      });
+
+      expect(onRenderHook).toHaveBeenCalledTimes(2);
+      expect(onRenderHook).toHaveBeenLastCalledWith(100);
+
+      await act((): Promise<void> => {
+        return new Promise((res): void => {
+          setEntity(200);
+          setTimeout(res, 100);
+        });
+      });
+
+      expect(onRenderHook).toHaveBeenCalledTimes(2);
+
+      await act((): Promise<void> => {
+        return new Promise((res): void => {
+          setEntity(300);
+          setTimeout(res, 100);
+        });
+      });
+
+      expect(onRenderHook).toHaveBeenCalledTimes(2);
+
+      await act((): Promise<void> => {
+        return new Promise((res): void => {
+          setTimeout(res, 500);
+        });
+      });
+
+      expect(onRenderHook).toHaveBeenCalledTimes(3);
+      expect(onRenderHook).toHaveBeenLastCalledWith(300);
+    });
+
+    test('Lifecycle `onUpdate` event should be called when entity change', (): void => {
       const onUpdate = jest.fn((newEntity: number, oldEntity: number): void => {
         void newEntity;
         void oldEntity;
@@ -2161,7 +2353,7 @@ describe('useUseCase', (): void => {
       expect(onUpdate).toHaveBeenCalledWith(100, 5);
     });
 
-    test('`onUnbind` event should be called when component unmount', (): void => {
+    test('Lifecycle `onUnbind` event should be called when component unmount', (): void => {
       const onUnbind = jest.fn((entity: number): void => {
         void entity;
       });
@@ -2194,7 +2386,7 @@ describe('useUseCase', (): void => {
       expect(onUnbind).toHaveBeenCalledWith(100);
     });
 
-    test('`onAdopt` event should be called when entity change', (): void => {
+    test('Lifecycle `onAdopt` event should be called when entity change', (): void => {
       const onAdopt = jest.fn((newEntity: number, oldeEntity?: number): void => {
         void newEntity;
         void oldeEntity;
@@ -2230,7 +2422,7 @@ describe('useUseCase', (): void => {
       expect(onAdopt).toHaveBeenCalledWith(100, 5);
     });
 
-    test('`onDiscard` event should be called when component unmount', (): void => {
+    test('Lifecycle `onDiscard` event should be called when component unmount', (): void => {
       const onDiscard = jest.fn((entity: number): void => {
         void entity;
       });

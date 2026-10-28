@@ -51,5 +51,5 @@ export const useUseCase: UseCaseHook = <T, TReducers extends UnknownReducerMap<T
     const newEntity = isObjectEntity ? { ...entity } : entity;
 
     return [newEntity, cachedReducers, Provider];
-  }, [statuses, entity, reducers, Provider, isRenderingRef]);
+  }, [entity, reducers, Provider, statuses]);
 };

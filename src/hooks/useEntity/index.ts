@@ -1,9 +1,10 @@
 import { useConstant } from '../useConstant';
 import { useEntityReturn } from '../useEntityReturn';
 import { useEntityRootExec } from '../useEntityRootExec';
+import { useThrottleUpdate } from '../useThrottleUpdate';
 import { ContextualUseCaseHookOptions } from '../useUseCase/types';
 import { EntityStore, utilsUseCase } from '@mic-rexjs/usecases';
-import { useLatest, useMemoizedFn, useUpdate, useUpdateEffect } from 'ahooks';
+import { useLatest, useMemoizedFn, useUpdateEffect } from 'ahooks';
 import { useRef } from 'react';
 import { Statuses } from '@/enums/Statuses';
 import { triggerWatchers } from '@/methods/triggerWatchers';
@@ -15,7 +16,7 @@ export const useEntity = <T>(
   options: ContextualUseCaseHookOptions<T>,
 ): T => {
   const { value: entity } = store;
-  const update = useUpdate();
+  const update = useThrottleUpdate();
   const optionsRef = useLatest(options);
   const prevEntityRef = useRef(entity);
   const hasEntity = (statuses & Statuses.Entity) === Statuses.Entity;
@@ -58,10 +59,28 @@ export const useEntity = <T>(
     onUpdate?.(newEntity, oldEntity);
   });
 
-  const onEntityLifecycleChange = useMemoizedFn((newEntity: T, oldEntity: T): void => {
+  const onEntityLifecycleChange = useMemoizedFn(async (newEntity: T, oldEntity: T): Promise<void> => {
     const { onChange } = getLifecycleEvents(lifecycleKey);
+    let result = onChange?.(newEntity, oldEntity);
 
-    onChange?.(newEntity, oldEntity);
+    if (result instanceof Promise) {
+      result = await result;
+    }
+
+    switch (typeof result) {
+      case 'number':
+        update(result);
+        return;
+
+      case 'undefined':
+        update();
+        return;
+    }
+
+    if (result) {
+      return;
+    }
+
     update();
   });
 
