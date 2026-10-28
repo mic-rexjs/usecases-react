@@ -3,15 +3,18 @@ import { useEntityReturn } from '../useEntityReturn';
 import { useEntityRootExec } from '../useEntityRootExec';
 import { useThrottleUpdate } from '../useThrottleUpdate';
 import { ContextualUseCaseHookOptions } from '../useUseCase/types';
-import { EntityStore, utilsUseCase } from '@mic-rexjs/usecases';
+import { EntityStore } from '@mic-rexjs/usecases';
 import { useLatest, useMemoizedFn, useUpdateEffect } from 'ahooks';
 import { useRef } from 'react';
 import { Statuses } from '@/enums/Statuses';
 import { triggerWatchers } from '@/methods/triggerWatchers';
+import { UnknownReducerMap } from '@/types';
 import { lifecycleEventUseCase } from '@/usecases/lifecycleEventUseCase';
 
-export const useEntity = <T>(
+export const useEntity = <T, TReducers extends UnknownReducerMap<T>>(
   store: EntityStore<T>,
+  // 强制传入 `reducers` 参数，目的是让该 `hook` 一定在 `useReducers` 之后执行
+  reducers: TReducers,
   statuses: Statuses,
   options: ContextualUseCaseHookOptions<T>,
 ): T => {
@@ -20,12 +23,11 @@ export const useEntity = <T>(
   const optionsRef = useLatest(options);
   const prevEntityRef = useRef(entity);
   const hasEntity = (statuses & Statuses.Entity) === Statuses.Entity;
-  const { bindLifecycleEventsKey, getLifecycleEvents, deleteLifecycleEvents } = useConstant(lifecycleEventUseCase);
+  const lifecycleReducers = useConstant(lifecycleEventUseCase);
+  const { createLifecycleKey, bindLifecycleEventsKey, getLifecycleEvents, deleteLifecycleEvents } = lifecycleReducers;
 
   const lifecycleKey = useConstant((): React.Key => {
-    const { createKey } = utilsUseCase();
-
-    return createKey();
+    return createLifecycleKey();
   });
 
   const onTriggerWatchers = useMemoizedFn((newEntity: T, oldEntity: T): void => {
@@ -137,5 +139,7 @@ export const useEntity = <T>(
     onEntityUpdate();
   }, [entity, onEntityUpdate]);
 
+  // 强制传入 `reducers` 参数，目的是让该 `hook` 一定在 `useReducers` 之后执行
+  void reducers;
   return entity;
 };

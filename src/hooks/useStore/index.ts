@@ -1,7 +1,7 @@
 import { useEntityRootExec } from '../useEntityRootExec';
-import { useReturn } from '../useReturn';
 import { useRootInitializing } from '../useRootInitializing';
-import { EntityStore, utilsUseCase } from '@mic-rexjs/usecases';
+import { useRootReturn } from '../useRootReturn';
+import { EntityStore } from '@mic-rexjs/usecases';
 import { useContext, useRef } from 'react';
 import { Statuses } from '@/enums/Statuses';
 import { runEntityInitializer } from '@/methods/runEntityInitializer';
@@ -18,16 +18,12 @@ export const useStore = <T, TReducers extends UnknownReducerMap<T>>(
   const contextValue = useContext(context);
   const { store: contextStore = null } = contextValue || {};
   const initialEntityKey = statuses & Statuses.InitialEntityKey;
-  const usecaseKey = statuses & Statuses.UseCaseKey;
-  const isRootRuntime = (statuses & Statuses.RootRuntime) === Statuses.RootRuntime;
 
-  const store = useReturn((): EntityStore<T> => {
-    const s = new EntityStore(void 0 as T);
+  const rootStore = useRootReturn(statuses, (): EntityStore<T> => {
+    return new EntityStore(void 0 as T);
+  });
 
-    const { createKey } = utilsUseCase();
-    (s as unknown as Record<PropertyKey, unknown>).key = createKey();
-    return s;
-  }, [usecaseKey]);
+  const store = rootStore || contextStore!;
 
   const onRunInitializer = (): void => {
     if (!isInitializing) {
@@ -60,9 +56,5 @@ export const useStore = <T, TReducers extends UnknownReducerMap<T>>(
     store.setValue(entityArg as T);
   }, [initialEntityKey]);
 
-  if (isRootRuntime) {
-    return store;
-  }
-
-  return contextStore!;
+  return store;
 };

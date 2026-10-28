@@ -53,6 +53,8 @@ export interface CaptureLifecycleEventsCallback<T> {
 }
 
 export type LifecycleEventReducers = Reducers<{
+  createLifecycleKey(): React.Key;
+
   deleteLifecycleEvents(key: React.Key): boolean;
 
   bindLifecycleEventsKey<T>(key: React.Key): Partial<LifecycleEvents<T>>;

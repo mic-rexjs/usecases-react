@@ -1,14 +1,19 @@
 import { LifecycleEventReducers, LifecycleEvents } from './types';
-import { createUseCase, UseCase } from '@mic-rexjs/usecases';
+import { createUseCase, UseCase, utilsUseCase } from '@mic-rexjs/usecases';
 
 export const lifecycleEventUseCase = createUseCase((): UseCase<LifecycleEventReducers> => {
   const map = new Map();
   let events: Partial<LifecycleEvents> | null = null;
+  const { createKey } = utilsUseCase();
 
   /**
    * 逻辑是：先存，再绑定 `key`，再通过 `key` 获取，最后清除
    */
   return (): LifecycleEventReducers => {
+    const createLifecycleKey = (): React.Key => {
+      return createKey();
+    };
+
     const deleteLifecycleEvents = (key: React.Key): boolean => {
       return map.delete(key);
     };
@@ -34,6 +39,7 @@ export const lifecycleEventUseCase = createUseCase((): UseCase<LifecycleEventRed
     };
 
     return {
+      createLifecycleKey,
       deleteLifecycleEvents,
       setLifecycleEvents,
       getLifecycleEvents,
