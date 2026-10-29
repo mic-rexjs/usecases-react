@@ -2462,6 +2462,101 @@ describe('useUseCase', (): void => {
       expect(onDiscard).toHaveBeenCalledTimes(2);
       expect(onDiscard).toHaveBeenCalledWith(100);
     });
+
+    test('Should support call lifecycleUseCase at parent usecase and child usecase', (): void => {
+      const onParentBind = jest.fn((entity: number): void => {
+        void entity;
+      });
+
+      const onParentChange = jest.fn((newEntity: number, oldEntity: number): void => {
+        void newEntity;
+        void oldEntity;
+      });
+
+      const onParentUnbind = jest.fn((entity: number): void => {
+        void entity;
+      });
+
+      const onChildBind = jest.fn((entity: number): void => {
+        void entity;
+      });
+
+      const onChildChange = jest.fn((newEntity: number, oldEntity: number): void => {
+        void newEntity;
+        void oldEntity;
+      });
+
+      const onChildUnbind = jest.fn((entity: number): void => {
+        void entity;
+      });
+
+      const parentUseCase = (): EntityReducers<number, Record<never, never>> => {
+        const entityReducers = entityUseCase();
+
+        lifecycleUseCase({
+          onBind: onParentBind,
+          onUnbind: onParentUnbind,
+          onChange: onParentChange,
+        });
+
+        return {
+          ...entityReducers,
+        };
+      };
+
+      const childUseCase = (): EntityReducers<number, Record<never, never>> => {
+        const parentReducers = parentUseCase();
+
+        lifecycleUseCase({
+          onBind: onChildBind,
+          onUnbind: onChildUnbind,
+          onChange: onChildChange,
+        });
+
+        return {
+          ...parentReducers,
+        };
+      };
+
+      const { result, unmount } = renderHook(
+        (): CoreCollection<number, EntityReducers<number, Record<never, never>>> => {
+          return useUseCase(5, childUseCase);
+        },
+      );
+
+      const { current } = result;
+      const [, { setEntity }] = current;
+
+      expect(onParentBind).toHaveBeenCalledTimes(1);
+      expect(onParentBind).toHaveBeenCalledWith(5);
+      expect(onParentChange).toHaveBeenCalledTimes(0);
+
+      expect(onChildBind).toHaveBeenCalledTimes(1);
+      expect(onChildBind).toHaveBeenCalledWith(5);
+      expect(onChildChange).toHaveBeenCalledTimes(0);
+
+      act((): void => {
+        setEntity(100);
+      });
+
+      expect(onParentBind).toHaveBeenCalledTimes(1);
+      expect(onParentChange).toHaveBeenCalledTimes(1);
+      expect(onParentChange).toHaveBeenCalledWith(100, 5);
+
+      expect(onChildBind).toHaveBeenCalledTimes(1);
+      expect(onChildChange).toHaveBeenCalledTimes(1);
+      expect(onChildChange).toHaveBeenCalledWith(100, 5);
+
+      expect(onParentUnbind).toHaveBeenCalledTimes(0);
+      expect(onChildUnbind).toHaveBeenCalledTimes(0);
+
+      unmount();
+
+      expect(onParentUnbind).toHaveBeenCalledTimes(1);
+      expect(onParentUnbind).toHaveBeenCalledWith(100);
+      expect(onChildUnbind).toHaveBeenCalledTimes(1);
+      expect(onChildUnbind).toHaveBeenCalledWith(100);
+    });
   });
 
   describe('`useUseCase` should work the same as `useContextualCoreCollection`', (): void => {

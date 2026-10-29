@@ -10,7 +10,7 @@ export const UseCaseFragment = <T, TEntityReducers extends EntityReducerMap<T>>(
   ...props
 }: UseCaseFragmentProps<T, TEntityReducers>): React.ReactElement => {
   const { getContext } = useUseCase(contextUseCase);
-  const context = getContext(usecase);
+  const context = getContext<T, TEntityReducers, object>(usecase);
   const contextValue = useContext(context);
 
   return <Fragment>{contextValue === null ? null : <SafeUseCaseFragment usecase={usecase} {...props} />}</Fragment>;
