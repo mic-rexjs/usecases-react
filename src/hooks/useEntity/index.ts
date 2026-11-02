@@ -40,7 +40,7 @@ export const useEntity = <T, TReducers extends UnknownReducerMap<T>>(
     triggerWatchers(watch, newEntity, oldEntity);
   });
 
-  const onEntityUpdate = useMemoizedFn((newEntity = entity, oldEntity = prevEntityRef.current): void => {
+  const onEntityUpdate = useMemoizedFn((newEntity: T): void => {
     const { current: prevEntity } = prevEntityRef;
 
     if (!hasEntity) {
@@ -55,10 +55,15 @@ export const useEntity = <T, TReducers extends UnknownReducerMap<T>>(
 
     prevEntityRef.current = newEntity;
 
-    onTriggerWatchers(newEntity, oldEntity as T);
-    onDiscard?.(oldEntity);
-    onAdopt?.(newEntity, oldEntity);
-    onUpdate?.(newEntity, oldEntity);
+    onTriggerWatchers(newEntity, prevEntity as T);
+    onDiscard?.(prevEntity);
+    onAdopt?.(newEntity, prevEntity);
+    onUpdate?.(newEntity, prevEntity);
+  });
+
+  const onEntityUpdateEffect = useMemoizedFn((): void => {
+    // 不能使用 `entity` 变量，因为 `effect` 执行的有延迟，`entity` 可能已经被更新了
+    onEntityUpdate(store.value);
   });
 
   const onEntityLifecycleChange = useMemoizedFn(async (newEntity: T, oldEntity: T): Promise<void> => {
@@ -136,8 +141,8 @@ export const useEntity = <T, TReducers extends UnknownReducerMap<T>>(
   );
 
   useUpdateEffect((): void => {
-    onEntityUpdate();
-  }, [entity, onEntityUpdate]);
+    onEntityUpdateEffect();
+  }, [entity, onEntityUpdateEffect]);
 
   // 强制传入 `reducers` 参数，目的是让该 `hook` 一定在 `useReducers` 之后执行
   void reducers;

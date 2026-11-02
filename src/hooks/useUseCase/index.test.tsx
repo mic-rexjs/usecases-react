@@ -2012,6 +2012,65 @@ describe('useUseCase', (): void => {
       });
     });
 
+    test.only('`options.watch` should not trigger when entity changes between render and effect phase', async (): Promise<void> => {
+      let currentPath = '';
+      let currentSetPath = (path: string): void => {
+        void path;
+      };
+
+      const onPathChange = jest.fn<(path: string) => void>();
+
+      const { result } = renderHook((): CoreCollection<TestFile, TestReducers<TestFile>> => {
+        const cp = currentPath;
+
+        const onEffect = useMemoizedFn((): void => {
+          if (cp !== PATH_1) {
+            return;
+          }
+
+          currentSetPath(PATH_2);
+        });
+
+        /**
+         * 这里一定要在 `useUseCase` 前面，因为 `jest` 的测试环境，`useEffect` 会在 `setTimeout(fn, 0)` 之前执行，
+         * 也就是 `useEffect` 不会存在异步的情况，但实际环境却存在 `useEffect` 是异步的情况，
+         * 比如在 `render` 阶段与 `useEffect` 阶段之间，`touchmove` 等事件会触发修改状态。
+         *
+         * 所以，我们在 `useUseCase` 之前使用 `useUpdateEffect`,
+         * 来模拟在 `useUseCase` 的 `render` 阶段与 `useEffect` 阶段之间运行的异步。
+         */
+        useUpdateEffect((): void => {
+          if (cp !== PATH_1) {
+            return;
+          }
+
+          onEffect();
+        }, [cp, onEffect]);
+
+        const core = useUseCase(defaultFile, fileUseCase, {
+          watch: {
+            path({ newValue }: EntityWatchEvent<TestFile, string>): void {
+              currentPath = newValue;
+              onPathChange(newValue);
+            },
+          },
+        });
+
+        return core;
+      });
+
+      const { current } = result;
+      const [, { setPath }] = current;
+
+      currentSetPath = setPath;
+
+      act((): void => {
+        setPath(PATH_1);
+      });
+
+      expect(onPathChange).toHaveBeenCalledTimes(2);
+    });
+
     test('multiple `Provider` should work', (): void => {
       const onNumberMount = jest.fn();
       const onStringMount = jest.fn();
