@@ -2012,7 +2012,7 @@ describe('useUseCase', (): void => {
       });
     });
 
-    test.only('`options.watch` should not trigger when entity changes between render and effect phase', async (): Promise<void> => {
+    test('`options.watch` should not trigger when entity changes between render and effect phase', async (): Promise<void> => {
       let currentPath = '';
       let currentSetPath = (path: string): void => {
         void path;

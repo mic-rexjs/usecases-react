@@ -1665,10 +1665,10 @@
     "@jridgewell/resolve-uri" "^3.1.0"
     "@jridgewell/sourcemap-codec" "^1.4.14"
 
-"@mic-rexjs/usecases@^4.9.1":
-  version "4.9.1"
-  resolved "https://registry.yarnpkg.com/@mic-rexjs/usecases/-/usecases-4.9.1.tgz#6bd39d774c44261a3db8bb94bba5680a624177de"
-  integrity sha512-ENuXpQZQVPUnHkJciTAJVs+gULDDbfZk2p4gZJhn1W/ZVt9qrC5NqANuXob24I6GEM4JpIkmNAsjQMwre6BG/Q==
+"@mic-rexjs/usecases@^4.10.0":
+  version "4.10.0"
+  resolved "https://registry.yarnpkg.com/@mic-rexjs/usecases/-/usecases-4.10.0.tgz#02482eca64102e05d9fcbdf696b01855c69212da"
+  integrity sha512-lTEEp4IcRiQMcmJwLeLokc8mhaQYlro/+9lTUqWqmK01kwz0waw+mi8oHTILWttGRaBKyGg47eXxAZLRMhNDLQ==
   dependencies:
     "@babel/plugin-transform-runtime" "^7.29.0"
     "@babel/preset-env" "^7.29.5"
